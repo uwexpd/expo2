@@ -54,7 +54,8 @@
     <div class="input-field col s12">
     	<%= f.text_field :end_date, id: "end_date", class: "datepicker validate", required:"", 'aria-required': "true" %>
     	<label for="end_date">Auto-remove Date<abbr title="required">*</abbr></label>
-      <span class="helper-text" data-error="Auto-remove date needs to be input or can't be in the past" data-success=""></span>
+      <span class="helper-text" data-error="Auto-remove date needs to be input or can't be in the past" data-success="">Opportunities can remain active for up to one year from the submission date. If you enter a later date, it will be shortened automatically. You may update and resubmit the opportunity after that.
+</span>
     </div>
     <div class="input-field col s12">      
       <%= f.select :location, options_for_select(['UW Seattle', 'UW Bothell', 'UW Tacoma', 'Off campus – South Lake Union', 'Off campus – Fred Hutch Cancer Research Center', 'Off campus – Seattle Children’s', 'Off campus – Other'], @research_opportunity.location), {include_blank: "Choose your location"}, required:"", class: 'material validate opportunity'  %>
@@ -108,20 +109,20 @@
     </div>
 
     <div class="col s12">
-			<label>Research Area 1 <abbr title="required">*</abbr></label>
-      <%= f.collection_select :research_area1, ResearchArea.order(:name), :id, :name , {include_blank: 'Choose your option'}, {class: 'select2'} %>
+			<p><label>Research Area 1 <abbr title="required">*</abbr></label>
+      <%= f.collection_select :research_area1, ResearchArea.order(:name), :id, :name , {include_blank: 'Choose your option'}, {class: 'select2'} %></p>
 	  </div>
     <div class="col s12">
-      <label>Research Area 2</label>
-      <%= f.collection_select :research_area2, ResearchArea.order(:name), :id, :name , {include_blank: 'Choose your option'}, {class: 'select2'} %>
+      <p><label>Research Area 2</label>
+      <%= f.collection_select :research_area2, ResearchArea.order(:name), :id, :name , {include_blank: 'Choose your option'}, {class: 'select2'} %></p>
     </div>
     <div class="col s12">
-      <label>Research Area 3</label>
-      <%= f.collection_select :research_area3, ResearchArea.order(:name), :id, :name , {include_blank: 'Choose your option'}, {class: 'select2'} %>
+      <p><label>Research Area 3</label>
+      <%= f.collection_select :research_area3, ResearchArea.order(:name), :id, :name , {include_blank: 'Choose your option'}, {class: 'select2'} %></p>
     </div>
     <div class="col s12">
-      <label>Research Area 4</label>
-      <%= f.collection_select :research_area4, ResearchArea.order(:name), :id, :name , {include_blank: 'Choose your option'}, {class: 'select2'} %>
+      <p><label>Research Area 4</label>
+      <%= f.collection_select :research_area4, ResearchArea.order(:name), :id, :name , {include_blank: 'Choose your option'}, {class: 'select2'} %></p>
     </div>
     <br>
     <div class="input-field col s12">      

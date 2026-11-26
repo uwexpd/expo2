@@ -1,5 +1,6 @@
 class ResearchOpportunity < ApplicationRecord
   self.per_page = 20
+  before_validation :cap_end_date_at_submission_anniversary
   belongs_to :submitted_person, :class_name => "Person", :foreign_key => "submitted_person_id"
 
   validates_presence_of :name, :title, :email, :department, :description, :requirements, :research_area1
@@ -37,6 +38,13 @@ class ResearchOpportunity < ApplicationRecord
   
   def end_date_cannot_be_in_the_past
     errors.add(:end_date, "(auto-remove date) can't be in the past") if !end_date.blank? and end_date < Date.today
+  end
+
+  def cap_end_date_at_submission_anniversary
+    return if submitted_at.blank? || end_date.blank?
+
+    latest_end_date = submitted_at.to_date + 1.year
+    self.end_date = latest_end_date if end_date.to_date > latest_end_date
   end
   
 end

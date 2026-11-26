@@ -74,6 +74,7 @@ class OpportunitiesController < ApplicationController
     end
   
     if params[:research_opportunity]
+      @research_opportunity.require_validations = true
       if @research_opportunity.update(opportunity_params)
          if params['commit'] == "Submit"
            if @research_opportunity.update(:active => true, :submitted_at => Time.now, :submitted_person_id => current_user.person.id)
@@ -90,7 +91,7 @@ class OpportunitiesController < ApplicationController
       end
     end
 
-  end  
+  end
   
   def submit
     add_breadcrumb "Research Opportunities Posting", opportunity_research_path

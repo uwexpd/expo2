@@ -120,7 +120,7 @@ ActiveAdmin.register ResearchOpportunity do
       tab 'area & more' do
         f.inputs do
           f.input :active, as: :boolean          
-          f.input :end_date, label: 'Auto-remove date', as: :datepicker, required: true, :input_html => { :style => 'width:50%;' }
+          f.input :end_date, label: 'Auto-remove date', as: :datepicker, required: true, hint: "Opportunities can remain active for up to one year from the submission date. If you enter a later date, it will be shortened automatically.", input_html: { style: 'width:50%;' }
           f.input :research_area1, as: :select, collection: ResearchArea.all.collect{|a|[ a.name, a.id ]}.sort, required: true, input_html: { class: "select2", :style => 'width:50%;' }
           f.input :research_area2, as: :select, collection: ResearchArea.all.collect{|a|[ a.name, a.id ]}.sort, input_html: { class: "select2", :style => 'width:50%;' }
           f.input :research_area3, as: :select, collection: ResearchArea.all.collect{|a|[ a.name, a.id ]}.sort, input_html: { class: "select2", :style => 'width:50%;' }
