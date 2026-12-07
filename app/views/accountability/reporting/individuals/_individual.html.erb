@@ -13,7 +13,7 @@
 			<span class="tooltip">
 			  <%= aq.number_of_hours %>
 			  <span class="tooltiptext">
-			    <%= hours_note.html_safe %><strong><%= pluralize(aq.number_of_hours, "hour") %></strong> total for quarter
+			    <%= sanitize(hours_note || "") %><strong><%= pluralize(aq.number_of_hours, "hour") %></strong> total for quarter
 			  </span>
 			</span>
 		<%- else -%>

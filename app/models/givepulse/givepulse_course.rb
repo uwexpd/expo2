@@ -10,9 +10,9 @@ class GivepulseCourse < GivepulseBase
 
   CAMPUS_IDS_BY_ENV = {
     # Seattle Sync groups: Seattle CEC, E Designated Courses
-    # Bothell Sync groups: Bothell CEC, School of Nursing & Health Studies, School of Educational Studies - Bothell
+    # Bothell Sync groups: Bothell CEC, School of Nursing & Health Studies, School of Educational Studies - Bothell, School of Interdisciplinary Arts & Sciences - Bothell, School of Science, Technology, Engineering & Mathematics - Bothell
     # Tacoma  Sync gorups: Tacoma CEC, School of Education
-    production: { 1479590 => 0, 2173735 => 0, 1479577 => 1, 1479583 => 1, 2172600 => 1, 1480803 => 2, 1968908 => 2 },
+    production: { 1479590 => 0, 2173735 => 0, 1479577 => 1, 1479583 => 1, 2172600 => 1, 2073396 => 1, 2119658 => 1, 1480803 => 2, 1968908 => 2 },
     sandbox:      { 792610 => 0, 948128 => 0, 792620  => 1, 788280 => 1, 945067 => 1, 811201 => 2,  921544 => 2}
   }.freeze
 
