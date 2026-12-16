@@ -323,13 +323,18 @@ end
   
   # Add custom filter for active admin ransack
   def self.ransackable_scopes(_auth_object = nil)
-    [:student_number_eq]
+    [:student_number_eq, :uw_netid_eq]
   end
 
   # Make custom filter @alias for find_or_create_by_student_no
   def self.student_number_eq(student_no)
     student = find_or_create_by_student_no(student_no)
-    student ? where(id: student.id) : Student.none
+    student ? where(id: student.id) : none
+  end
+
+  def self.uw_netid_eq(uw_netid)
+    student = find_or_create_by_uw_netid(uw_netid)
+    student ? where(id: student.id) : none
   end
 
   protected

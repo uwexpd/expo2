@@ -217,10 +217,9 @@ menu parent: 'Groups', priority: 1, label: "<i class='mi padding_right'>person_s
     render "search_student"
   end  
 
-  filter :email, as: :string
-  # filter :uw_netid_cont, label: 'Student Number' [TODO]: return student result from StudentRecord
+  filter :uw_netid_eq, as: :string, label: 'Student NetID'
   filter :student_number_eq, label: 'Student Number'
-  # [TODO] Use StudentRecord Name search
+  filter :email, as: :string
   filter :firstname, as: :string
   filter :lastname, as: :string
 
