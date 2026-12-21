@@ -1,4 +1,5 @@
 <% admin_view ||= false %>
+<% audience ||= :admin %>
 
 <tr class='borderless'>
 	<td width="35%">
@@ -47,7 +48,7 @@
 
 <tr class='borderless'>
 	<td colspan=4>
-		<%= render "admin/applications/mentor_response", { :mentor => mentor, :admin_view => admin_view } %>
+		<%= render "admin/applications/mentor_response", mentor: mentor, admin_view: admin_view, audience: audience %>
 	</td>
 
 </tr>

@@ -1,70 +1,79 @@
-<% app_reviewers = @app.reviewers
+<% review_round = local_assigns.fetch(:review_round, 1).to_i
+   # multiple_rounds = local_assigns.fetch(:multiple_rounds, false)
+   app_reviewers = @app.reviewers.in_round(review_round)
+   scored_reviewers = app_reviewers.without_committee_scores
    committee_quarter = CommitteeQuarter.find_by(committee_id: @app.offering.review_committee.try(:id), quarter_id: @offering.quarter_offered) || Quarter.current_quarter
 %>
 
 <% @offering_reviewers = CommitteeMember.active_for(committee_quarter.id) %>
 
 <table class='borderless'>
-	<tr class="header">
-		<td>Reviewer</td>
-		<% if @offering.uses_scored_review? %>
-			<% for review_criterion in @offering.review_criterions.sort %>
-				<td width='100'><%= review_criterion.title %></td>
-			<% end %>
-			<td width='100'>Total</td>
-			<td>Finalized?</td>
-		<% end %>
-	</tr>
-	
-	<%= render :partial => "admin/applications/applicant_reviewer", :collection => @app.reviewers %>
-	
-	<% if @offering.uses_scored_review? %>
-	<tr class="total">
-		<td>Average Scores:
-			<small class="light">(Does not include committee)</small></td>
-		<% for review_criterion in @offering.review_criterions.sort %>
-			<td><strong><%= '%.2f' % @app.average_score(review_criterion) %></strong></td>
-		<% end %>
-		<td colspan=2><%= '%.2f' % @app.average_score %></td>
-	</tr>
-	<% end %>
+  <tr class="header">
+    <td>Reviewer</td>
+    <% if @offering.uses_scored_review? %>
+      <% for review_criterion in @offering.review_criterions.sort %>
+        <td width='100'><%= review_criterion.title %></td>
+      <% end %>
+      <td width='100'>Total</td>
+      <td>Finalized?</td>
+    <% end %>
+  </tr>
 
-	<% if app_reviewers.blank? %>
-		<tr class="empty">
-			<td colspan=<%= @offering.review_criterions.size + 3 %>>
-				No reviewers assigned.
-			</td>
-		</tr>
-	<% end %>
-</table>	
+  <%= render partial: "admin/applications/applicant_reviewer", collection: app_reviewers %>
+
+  <% if @offering.uses_scored_review? %>
+    <tr class="total">
+      <td>Average Scores:
+        <small class="light">(Does not include committee)</small></td>
+      <% for review_criterion in @offering.review_criterions.sort %>
+        <% criterion_average = scored_reviewers.map { |reviewer| reviewer.get_score(review_criterion) }.compact.reject(&:zero?).average %>
+        <td><strong><%= '%.2f' % criterion_average if criterion_average %></strong></td>
+      <% end %>
+      <% total_average = scored_reviewers.map(&:total_score).compact.reject(&:zero?).average %>
+      <td colspan=2><%= '%.2f' % total_average if total_average %></td>
+    </tr>
+  <% end %>
+
+  <% if app_reviewers.blank? %>
+    <tr class="empty">
+      <td colspan=<%= @offering.uses_scored_review? ? @offering.review_criterions.size + 3 : 1 %>>
+        No reviewers assigned.
+      </td>
+    </tr>
+  <% end %>
+</table>
 <br>
-<% unless @offering_reviewers.blank? %>
-	<span id="assign_reviewer" class='left'>
-		<%= form_for @app, as: :application, url: admin_application_path(@app.id), method: 'patch', remote: true do |f| %>
-			<%= f.label :new_reviewer, "Add Another Reviewer:" %>
-			<%= f.collection_select :new_reviewer,
-									@offering_reviewers,
-									:id,
-									'fullname' ,
-									{prompt: true },
-									{class: "select2"} %>
-			<%= f.submit "Add", class: 'small'  %>
-		<% end %>
-	</span>
+
+<% assigned_member_ids = @app.reviewers.where.not(committee_member_id: nil).pluck(:committee_member_id)
+   available_reviewers = @offering_reviewers.reject { |member| assigned_member_ids.include?(member.id) }
+   removable_reviewers = scored_reviewers.where.not(committee_member_id: nil) %>
+
+<% if available_reviewers.any? %>
+  <span id="assign_reviewer_round_<%= review_round %>" class="left">
+    <%= form_tag admin_application_path(@app.id), method: :patch do %>
+      <%= hidden_field_tag :reviewer_assignment_action, 'add' %>
+      <%= hidden_field_tag :review_round, review_round %>
+      <%= label_tag "add_reviewer_#{review_round}", 'Add Another Reviewer:' %>
+      <%= select_tag :committee_member_id,
+                     options_from_collection_for_select(available_reviewers, :id, :fullname),
+                     prompt: 'Select reviewer', class: 'select2', id: "add_reviewer_#{review_round}" %>
+      <%= submit_tag 'Add', class: 'small' %>
+    <% end %>
+  </span>
 <% end %>
-<% unless app_reviewers.blank? %>
-	<span id="drop_reviewer" class='left' style='padding-left: 1rem;'>
-		<%= form_for @app, as: :application, url: admin_application_path(@app.id), method: 'patch', remote: true do |f| %>
-			<%= f.label :remove_reviewer, "Drop a Reviewer:" %>
-			<%= f.collection_select :remove_reviewer, 
-									@app.reviewers.reject{|r|r.committee_member_id.nil?},
-									:committee_member_id,
-									'fullname',
-									{prompt: true },
-									{class: "select2"} %>
-			<%= f.submit "Drop", :confirm => 'Are you sure you want to drop this reviewer ?', class: 'small'  %>
-			
-		<% end %>
-	</span>
+
+<% if removable_reviewers.exists? %>
+  <span id="drop_reviewer_round_<%= review_round %>" class="left" style="padding-left: 1rem;">
+    <%= form_tag admin_application_path(@app.id), method: :patch do %>
+      <%= hidden_field_tag :reviewer_assignment_action, 'drop' %>
+      <%= hidden_field_tag :review_round, review_round %>
+      <%= label_tag "drop_reviewer_#{review_round}", 'Drop a Reviewer:' %>
+      <%= select_tag :application_reviewer_id,
+                     options_from_collection_for_select(removable_reviewers, :id, :fullname),
+                     prompt: 'Select reviewer', class: 'select2', id: "drop_reviewer_#{review_round}" %>
+      <%= submit_tag 'Drop', class: 'small',
+                      data: { confirm: 'Are you sure you want to drop this reviewer?' } %>
+    <% end %>
+  </span>
 <% end %>
-<br class='clear'>
+<br class="clear">

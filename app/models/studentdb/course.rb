@@ -98,6 +98,22 @@ class Course < StudentInfo
     abbrev.match /^([\w\W\s]{0,10})\s*(\d{3})\s*(\w{0,2})/
   end
   
+  # Finds the first matching course in the given quarter (defaults to the current quarter).
+  def self.find_by_short_title(short_title, quarter = Quarter.current_quarter)
+    match_data = self.match(short_title.to_s.strip)
+    return nil unless match_data
+
+    dept_abbrev, course_no, section_id = match_data.captures.map(&:strip)
+    return nil if dept_abbrev.blank? || course_no.blank? || section_id.blank?
+
+    find_all_by_short_title(
+      dept_abbrev,
+      course_no,
+      [quarter],
+      section_id: section_id
+    ).first
+  end
+
   # Finds all valid courses that exist for the given dept_abbrev, course_no in the given quarter(s). For instance,
   # use this method to find all "BIOL 499" courses in 2009-2010. This will search through each quarter and return an array
   # of all course sections that are valid in all course branches. Specify an optional section_id option to limit just to

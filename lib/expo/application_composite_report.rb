@@ -73,6 +73,7 @@ class ApplicationCompositeReport
   end
 
   def stale?(include_parts)
+    return true if @application_reviewer && include_parts.flatten.include?(:scoring)
     return true unless exists?(include_parts)
 
     filetime = File.mtime(report_filename(include_parts))
@@ -138,7 +139,7 @@ class ApplicationCompositeReport
            when :application_review
              render_partial('admin/applications/question_review', audience: :download)
            when :scoring
-             render_partial('admin/applications/scoring')
+             render_partial('admin/applications/scoring', application_reviewer: @application_reviewer)
            end    
     verify_file_path(part_filename(part))
     

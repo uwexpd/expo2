@@ -47,6 +47,10 @@ ActiveAdmin.register ApplicationForOffering, as: 'application' do
     end
 
     def update
+      # Round-specific forms submit these top-level parameters. Handle them first,
+      # before any application setters or status changes can run.
+      return update_round_reviewer_assignment if params[:reviewer_assignment_action].present?
+
       anchor = params['section'] if params['section']
       update_application_status = false
       if params['application']
@@ -60,14 +64,13 @@ ActiveAdmin.register ApplicationForOffering, as: 'application' do
           params['application'].delete('new_status') if params['application']['new_status']
         end
 
-        @app.add_reviewer params['application']['new_reviewer'] unless params['application']['new_reviewer'].blank?
-        # set up js flash message
-        if params['commit'] == "Add" && params['application'] && params['application']['new_reviewer'].present?
-          @flash_message = "Reviewer added successfully."
-        elsif params['commit'] == "Drop" && params['application'] && params['application']['remove_reviewer'].present?
-          @flash_message = "Reviewer dropped successfully."
-        end
-
+        # @app.add_reviewer params['application']['new_reviewer'] unless params['application']['new_reviewer'].blank?
+        # # set up js flash message
+        # if params['commit'] == "Add" && params['application'] && params['application']['new_reviewer'].present?
+        #   @flash_message = "Reviewer added successfully."
+        # elsif params['commit'] == "Drop" && params['application'] && params['application']['remove_reviewer'].present?
+        #   @flash_message = "Reviewer dropped successfully."
+        # end
 
         if !update_application_status && @app.update(app_params)
           flash[:notice] = "Application changes saved."
@@ -163,6 +166,62 @@ ActiveAdmin.register ApplicationForOffering, as: 'application' do
 
     def application_for_offering_params
       params.require(:application_for_offering).permit! if params[:application_for_offering]
+    end
+
+    def update_round_reviewer_assignment
+      destination = admin_application_path(@app.id, anchor: 'review')
+      round = Integer(params[:review_round], exception: false)
+      existing_rounds = @app.reviewers.distinct.pluck(:review_round)
+      unless round&.positive? && (round == 1 || existing_rounds.include?(round))
+        return redirect_to destination, alert: 'Invalid review round.'
+      end
+
+      committee_quarter = CommitteeQuarter.find_by(
+        committee_id: @app.offering.review_committee&.id,
+        quarter_id: @offering.quarter_offered
+      ) || Quarter.current_quarter
+
+      case params[:reviewer_assignment_action]
+      when 'add'
+        member = CommitteeMember.active_for(committee_quarter.id).detect do |candidate|
+          candidate.id == params[:committee_member_id].to_i
+        end
+        return redirect_to destination, alert: 'Select an active reviewer.' unless member
+
+        if @app.reviewers.where(committee_member_id: member.id).exists?
+          return redirect_to destination, alert: "#{member.fullname} is already assigned to this application."
+        end
+        if !@offering.allow_to_review_mentee && member.person_id.present? &&
+           @app.mentors.any? { |mentor| mentor.person_id == member.person_id }
+          return redirect_to destination, alert: "#{member.fullname} cannot review their mentee."
+        end
+
+        reviewer = @app.reviewers.create(committee_member: member, review_round: round)
+        if reviewer.persisted?
+          redirect_to destination, notice: "#{member.fullname} added to round #{round}."
+        else
+          redirect_to destination, alert: reviewer.errors.full_messages.to_sentence
+        end
+      when 'drop'
+        reviewer = @app.reviewers.in_round(round).without_committee_scores
+                       .find_by(id: params[:application_reviewer_id])
+        return redirect_to destination, alert: "Reviewer not found in this round." unless reviewer
+        reviewer_name = reviewer.fullname
+
+        if reviewer.scores.exists? || reviewer.comments.present? || reviewer.finalized? ||
+           reviewer.round_decision.present?
+          return redirect_to destination,
+                             alert: "#{reviewer_name} has review data; do not drop without a data-retention plan."
+        end
+
+        if reviewer.destroy
+          redirect_to destination, notice: "#{reviewer_name} dropped from round #{round}."
+        else
+          redirect_to destination, alert: reviewer.errors.full_messages.to_sentence
+        end
+      else
+        redirect_to destination, alert: 'Unknown reviewer action.'
+      end
     end
 
   end

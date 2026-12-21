@@ -1,48 +1,45 @@
-<% application_reviewer = app.reviewers.find_or_create_by(application_for_offering_id: app.id, committee_score: true) %>
-<tr <%= "class='finalized'" if application_reviewer.finalized? %> id="app_<%= app.id %>">
-	    <td><b><%= app.fullname %></b>
-			<br><span class="light"><%= truncate app.project_title %></span>
-	    </td>
-		
-		<% for review_criterion in @offering.review_criterions.sort %>
-			<td class="center">
-				<%= score = application_reviewer.get_score(review_criterion) %>
-				<% @scores[review_criterion.id] += score if score %>
-				<br>
-				<small class='light'>
-					<%= "#{'%.2f' % app.average_score(review_criterion)}" %>
-				</small>
-			</td>
-		<% end -%>
-
-		<td class="center average_score">
-			<%= total_score = application_reviewer.total_score %>
-			<% @scores[:total] += total_score if total_score %>
-			<% @apps_with_scores_count += 1 if total_score != 0 %>
-			<br>
-			<small class='light'>
-				<%= "#{'%.2f' % app.average_score}" %>
-			</small>
-			</td>
-
-		<td align=center class="spread">
-			<span class="<%= 'highlight error-message' if app.score_spread > ApplicationReviewer::MAX_SPREAD %>">
-				<%= app.score_spread %>
-				<br>
-				<small class="light">&sigma; = <%= '%.2f' % app.score_standard_deviation %></small>
-			</span>
-		</td>
-
-		<td align=left>
-			<%= app.application_review_decision_type.title rescue "<span class=\"light\">No decision yet.</span>".html_safe %>
-		</td>
-
-		<td align=right>
-		<% link_title = raw(application_reviewer.finalized? ? "See our Review &#x2192;" : "Change our Review &#x2192;") %>
-		<%= link_to link_title, review_committee_show_path(@offering, app.id), remote: true %>
-		</td>
-
-		<% @ready_for_finalization = true unless application_reviewer.finalized? %>
-	
+<% committee_review = @committee_reviews[[app.id, round]] %>
+<% individual_reviews = app.reviewers.in_round(round).without_committee_scores.to_a %>
+<% decision = app.round_decision(round)&.application_review_decision_type %>
+<% if round == 1 && decision.nil? &&
+      !app.reviewers.where('review_round > 1').exists? &&
+      !app.review_round_decisions.where('review_round > 1').exists? %>
+  <% decision = app.application_review_decision_type %>
+<% end %>
+<% reviewed_totals = individual_reviews.map(&:total_score).reject(&:zero?) %>
+<tr class="<%= 'finalized' if committee_review&.finalized? %>" id="app_<%= round %>_<%= app.id %>">
+  <td><b><%= app.fullname %></b><br><span class="light"><%= truncate(app.project_title) %></span></td>
+  <% criteria.each do |criterion| %>
+    <% score = committee_review&.get_score(criterion) %>
+    <% values = individual_reviews.map { |review| review.get_score(criterion) }.compact.reject(&:zero?) %>
+    <td class="center">
+      <%= score %>
+      <% totals[:criteria][criterion.id] += score.to_f if committee_review&.total_score.to_i.positive? %>
+      <br><small class="light"><%= '%.2f' % values.average if values.any? %></small>
+    </td>
+  <% end %>
+  <% total_score = committee_review&.total_score.to_i %>
+  <% if total_score.positive? %>
+    <% totals[:total] += total_score %>
+    <% totals[:count] += 1 %>
+  <% end %>
+  <td class="center average_score">
+    <%= total_score if committee_review %><br>
+    <small class="light"><%= '%.2f' % reviewed_totals.average if reviewed_totals.any? %></small>
+  </td>
+  <td class="center spread">
+    <% if reviewed_totals.any? %>
+      <% spread = reviewed_totals.spread %>
+      <span class="<%= 'highlight error-message' if spread > ApplicationReviewer::MAX_SPREAD %>">
+        <%= spread %><br><small class="light">&sigma; = <%= '%.2f' % reviewed_totals.standard_deviation %></small>
+      </span>
+    <% end %>
+  </td>
+  <td><%= decision&.title || 'No decision yet.' %></td>
+  <td align="right">
+    <% link_title = raw(committee_review&.finalized? ? 'See our Review &#x2192;' : 'Change our Review &#x2192;') %>
+    <%= link_to link_title, review_committee_show_path(@offering, app.id, review_round: round), remote: true %>
+  </td>
+  <% totals[:ready] = true if committee_review && !committee_review.finalized? %>
+  <% totals[:incomplete] = true unless committee_review&.started_scoring? %>
 </tr>
-

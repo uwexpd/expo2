@@ -3,7 +3,7 @@ class InterviewerController < ApplicationController
   before_action :fetch_offering
   before_action :fetch_person, :fetch_committee_member, :except => [:ferpa_reminder, :ferpa_statement]
   before_action :fetch_offering_interviewer, :except => [:inactive, :ferpa_reminder, :ferpa_statement]
-  before_action :check_if_contact_info_is_current, :except => [:update, :inactive, :ferpa_reminder, :ferpa_statement]
+  # before_action :check_if_contact_info_is_current, :except => [:update, :inactive, :ferpa_reminder, :ferpa_statement]
   before_action :check_interviewer_ferpa_reminder_date, :except => [:ferpa_reminder, :ferpa_statement]
   before_action :initialize_breadcrumbs, except: [:mark_available, :mark_unavailable]
 
@@ -29,13 +29,18 @@ class InterviewerController < ApplicationController
     end
     
     if params['view'] == 'essay'
-      file_path = File.join(RAILS_ROOT, 'files', @app.files.first.file.url)
-      send_file file_path
+      #file_path = Rails.root.join("files", @app.files.first.file.url).to_s
+      file = @app.files.find(params[:file])
+      filepath = file.file.filepath
+      filename = file.public_filename
     end
     if params['view'] == 'letter'
-      file_path = File.join(RAILS_ROOT, 'files', @app.mentors.first.letter.url)
-      send_file file_path
+      letter = @app.mentors.find(params[:mentor])
+      #file_path = Rails.root.join("files", @app.mentors.first.letter.url).to_s
+      filepath = letter.letter.filepath
+      filename = letter.public_filename
     end
+    send_file(filepath, filename: filename, disposition: disposition, x_sendfile: true) unless filepath.nil?
   end
   
   def view
@@ -43,11 +48,19 @@ class InterviewerController < ApplicationController
     # @app = ApplicationForOffering.find @offering_interview_interviewer.offering_interview.applicant_id
     @app = ApplicationForOffering.find params[:id]
     if params[:file]
-      file_path = File.join(RAILS_ROOT, 'files', @app.files.find(params[:file]).file.original.public_path)
+      #file_path = Rails.root.join("files", @app.files.find(params[:file]).file.original.public_path).to_s
+      file = @app.files.find(params[:file])
+      filepath = file.file.filepath
+      filename = file.public_filename
     elsif params[:mentor]
-      file_path = File.join(RAILS_ROOT, 'files', @app.mentors.find(params[:mentor]).letter.original.public_path)
+      letter = @app.mentors.find(params[:mentor])
+      #file_path = Rails.root.join("files", @app.mentors.find(params[:mentor]).letter.original.public_path).to_s
+      filepath = letter.letter.filepath
+      filename = letter.public_filename
     end
-    send_file file_path unless file_path.nil?
+    #send_file file_path unless file_path.nil?
+    disposition = params[:disposition] == 'inline' ? 'inline' : 'attachment'
+    send_file(filepath, filename: filename, disposition: disposition, x_sendfile: true) unless filepath.nil?
   end
   
   def transcript

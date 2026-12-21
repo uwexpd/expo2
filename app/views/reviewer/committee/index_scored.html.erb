@@ -1,56 +1,64 @@
 <% mark_as_confidential @offering.confidentiality_note %>
-<% @ready_for_finalization = false %>
-
-<% title "Application Review", "Committee Decisions" %>
+<% title 'Application Review', 'Committee Decisions' %>
+<% rounds = @available_review_rounds %>
+<% criteria = @offering.review_criterions.sort %>
 
 <div class="card content">
-<h4>Review Committee Decisions</h4>
-<p>Here are the students for your committee to review. Please input your group score for each application, then click the "Submit our Reviews" button. Your committee scores will appear below. Underneath each number is the average of your committee's scores for each criterion, for comparison.</p>
+  <h4>Review Committee Decisions</h4>
+  <p>Input your committee score for each application. Smaller numbers compare reviewers' scores in the same round.</p>
+  <div class="row">
+   <div class="col s12">
+	  <% if rounds.size > 1 %>
+	    <ul class="tabs">
+	      <% rounds.each do |round| %>
+	        <li class="tab col">
+	          <a href="#committee_round_<%= round %>" class="<%= 'active' if round == @review_round %>">
+	            <i class="mi md-18">rate_review</i> Review Committee Round <%= round %>
+	          </a>
+	        </li>
+	      <% end %>
+	    </ul>
+	  <% elsif rounds.first > 1 %>
+	    <h5>Review Round <%= rounds.first %></h5>
+	  <% end %>
 
-<% @scores = {:total => 0.0} %>
-<% @apps_with_scores_count = 0 %>
-<table class="scored_selection">
-	<tr class="small">
-		<th width=30%>Student/Project</th>
-		<% for review_criterion in @offering.review_criterions.sort %>
-			<th width=60 class="center"><%= review_criterion.title %></th>
-			<% @scores[review_criterion.id] = 0.0 %>
-		<% end %>
-		<th class="center">Total</th>
-		<th class="center">Spread/Std. Dev.</th>
-		<th>Decision</th>
-		<th style="width: 10rem">&nbsp;</th>
-	</tr>
-	
-	<%= render :partial => "app", :collection => @apps %>
-	
-	<tr class="rowset-header">
-		<td colspan=<%= @offering.review_criterions.size + 5 %>></td>
-	</tr>
-	
-	<tr class="highlightless">
-		<td><b>Average Scores</b></td>
-
-		<% for review_criterion in @offering.review_criterions.sort %>
-			<td class="center">
-				<%= '%.1f' % (@scores[review_criterion.id] / @apps_with_scores_count) %>
-			</td>
-		<% end -%>
-		<td class="center average_score"><%= '%.1f' % (@scores[:total] / @apps_with_scores_count) %></td>
-		<td class="spread"></td>
-		<td></td>
-		<td></td>
-	</tr>
-	
-</table>
-
-<% if @ready_for_finalization && !@do_not_finalize %>
-	<div class="highlight_box">
-		<h5>Is the committee ready to submit its scores?</h5>
-		<blockquote>If you are satisfied with your scores, press the button below to submit your scores as final. Once you click this button, you will not be able to change your scores or comments.</blockquote>
-		<%= button_to "Submit My Scores", { action: "finalize", commit: true }, class: 'btn' %>
+	  <% rounds.each do |round| %>
+	    <% apps = @round_reviewers.fetch(round, []).map(&:application_for_offering).uniq.sort_by(&:fullname) %>
+	    <% totals = { total: 0.0, count: 0, criteria: Hash.new(0.0) } %>
+	    <div id="committee_round_<%= round %>" class="<%= 'col s12' if rounds.size > 1 %>">
+	      <table class="scored_selection">
+	        <tr class="small">
+	          <th width="30%">Student/Project</th>
+	          <% criteria.each do |criterion| %>
+	            <th width="60" class="center"><%= criterion.title %></th>
+	          <% end %>
+	          <th class="center">Total</th>
+	          <th class="center">Spread/Std. Dev.</th>
+	          <th>Decision</th>
+	          <th style="width: 10rem">&nbsp;</th>
+	        </tr>
+	        <%= render partial: 'app', collection: apps,
+	                   locals: { round: round, criteria: criteria, totals: totals } %>
+	        <tr class="rowset-header"><td colspan="<%= criteria.size + 5 %>"></td></tr>
+	        <tr class="highlightless">
+	          <td><b>Average Scores</b></td>
+	          <% criteria.each do |criterion| %>
+	            <td class="center"><%= '%.1f' % (totals[:criteria][criterion.id] / totals[:count]) if totals[:count].positive? %></td>
+	          <% end %>
+	          <td class="center average_score"><%= '%.1f' % (totals[:total] / totals[:count]) if totals[:count].positive? %></td>
+	          <td class="spread"></td><td></td><td></td>
+	        </tr>
+	      </table>
+	      <% if totals[:ready] && !totals[:incomplete] %>
+	        <div class="highlight_box">
+	          <h5>Is the committee ready to submit<%= " round #{round}" if rounds.size > 1 || round > 1 %> scores?</h5>
+	          <blockquote>Once submitted, your scores and comments cannot be changed.</blockquote>
+	          <%= button_to 'Submit My Scores', { action: 'finalize', review_round: round, commit: true }, class: 'btn' %>
+	        </div>
+	      <% end %>
+	    </div>
+	  <% end %>
 	</div>
-<% end %>
-
+  </div>
 </div>
 <% sidebar :scoring %>

@@ -53,18 +53,19 @@ task :givepulse_roster_sync => :environment do
         begin
 
           course_fields = {
-  crse_dept_desc: sdb_course.department&.name,
-  crse_coll_desc: sdb_course.course_college
-}
+            crse_dept_desc: sdb_course.department&.name,
+            crse_coll_desc: sdb_course.course_college
+          }
 
-if course_fields.any? { |field, value| gp_course.public_send(field).to_s != value.to_s }
-  puts "Sync starting #{crn} (group id: #{gp_course.group_id}): department and college"
-  Timeout.timeout(120, GivepulseSyncTimeout) do
-    unless gp_course.update(course_fields)
-      puts "ERROR: failed syncing department and college for #{crn} (group id: #{gp_course.group_id}); continuing with roster."
-    end
-  end
-end
+          if course_fields.any? { |field, value| gp_course.public_send(field).to_s != value.to_s }
+            puts "Sync starting #{crn} (group id: #{gp_course.group_id}): department and college"
+            Timeout.timeout(120, GivepulseSyncTimeout) do
+              unless gp_course.update(course_fields)
+                puts "ERROR: failed syncing department and college for #{crn} (group id: #{gp_course.group_id}); continuing with roster."
+              end
+            end
+          end
+
           puts "Sync starting #{crn} (group id: #{gp_course.group_id}): students"
           Timeout.timeout(120, GivepulseSyncTimeout) do
             gp_course.sync_course_students

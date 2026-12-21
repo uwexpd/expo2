@@ -1097,6 +1097,19 @@ ul.link-list li a:hover,  ul.link-list li:hover, #aa-accountability-reports ul.n
 	float: right;
 }
 
+#utility_nav #rails_env a {
+    letter-spacing: 5px;
+	font-size: 11px;
+	background: yellow;
+	font-weight: bold;
+	text-transform: uppercase;
+	padding: 2px 8px;
+	margin: 2rem;
+	vertical-align: super;
+	pointer-events: none;
+  	cursor: default;
+}
+
 #account-nav {
 	position: fixed;
 	float: right;
@@ -1833,4 +1846,30 @@ select.half-width-select +.select2-container {
 // If AA wraps it differently, this also usually works:
 #help_text_object_type_input.select2-container {
   width: 50% !important;
+}
+
+.panel_contents .content-block .review-round-heading {
+	background-color: #eee8f5; 
+	color: #3d2867; 
+	border-left: 5px solid #4b2e83; 
+	padding: 0.75rem 1rem;	
+}
+
+.dropdown_menu_list li {
+	padding: 0.75rem 0;
+    border-bottom: thin solid #eee;
+}
+
+#header #tabs > li#rails_env {
+  position: absolute; right: 50px; top: 50%;
+  transform: translateY(-50%); margin: 0;
+}
+#header #tabs > li#rails_env > span { 
+	letter-spacing: 5px;
+	font-size: 11px;
+	background: yellow;
+	font-weight: bold;
+	text-transform: uppercase;
+	padding: 2px 8px;
+	margin: 2rem;	
 }

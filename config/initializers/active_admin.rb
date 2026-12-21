@@ -226,7 +226,7 @@ ActiveAdmin.setup do |config|
                   if: proc { current_active_admin_user? }                  
         menu.add  label: "<span><i class='mi'>no_accounts</i> Log out of vicarious mode</span>".html_safe,
                   url:   proc{ admin_remove_vicarious_login_path },
-                  if:    proc{ vicariously_logged_in? }        
+                  if:    proc{ vicariously_logged_in? }
         admin.add_logout_button_to_menu menu
         menu.add  label: "user avatar",
                   url:   proc{ picture_admin_user_path(id: current_active_admin_user.id, mounted_as: :picture, filename: current_active_admin_user.picture.large.file.filename) },
@@ -243,6 +243,13 @@ ActiveAdmin.setup do |config|
         menu.add label: 'Groups', priority: 2
         menu.add label: 'Databases', priority: 3
         menu.add label: 'Tools', priority: 4
+        menu.add label: 'Stats', priority: 5
+
+        menu.add label: proc { Rails.env.upcase },
+         url: proc { nil },
+         id: "rails_env",
+         priority: 1000,
+         if: proc { !Rails.env.production? }
 
         # menu.add  :label  => "Log out of vicarious mode",
         #           :url    => proc{ admin_remove_vicarious_login_path },

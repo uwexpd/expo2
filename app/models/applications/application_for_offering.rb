@@ -29,11 +29,14 @@ class ApplicationForOffering < ApplicationRecord
   belongs_to :nominated_mentor, :class_name => "ApplicationMentor", :foreign_key => "nominated_mentor_id"
   has_many :other_awards, :class_name => "ApplicationOtherAward", :dependent => :destroy
   has_many :pages, :class_name => "ApplicationPage", :dependent => :destroy
+  has_many :review_round_decisions,
+         class_name: 'ApplicationReviewRoundDecision',
+         dependent: :destroy
   has_many :reviewers, -> { includes(:scores) }, :class_name => "ApplicationReviewer", :dependent => :destroy do
         def without_committee_scores
           where('committee_score IS NULL OR committee_score = 0')
         end
-      end
+      end  
   has_many :application_statuses, :dependent => :destroy
   has_many :statuses, :class_name => "ApplicationStatus", :dependent => :destroy
   has_many :group_members, :class_name => "ApplicationGroupMember", :dependent => :destroy do
@@ -351,14 +354,21 @@ class ApplicationForOffering < ApplicationRecord
   
   # Adds an ApplicationReviewer to this application as a reviewer. Parameter can be either an OfferingReviewer ID or a CommitteeMember object.
   # All reviewers cannot review their mentees applications unless set up to [allow to review mentee] in offering
-  def add_reviewer(reviewer)
+  def add_reviewer(reviewer, review_round = 1)
     if reviewer.is_a?(Integer)
-      self.reviewers.create :offering_reviewer_id => reviewer
+      assignment = reviewers.create(offering_reviewer_id: reviewer, review_round: review_round)
     elsif reviewer.is_a?(CommitteeMember)
-      return false if (mentors.collect(&:person_id).include?(reviewer.person_id) unless offering.allow_to_review_mentee) && !reviewer.person_id.nil? 
-      self.reviewers.create :committee_member_id => reviewer.id
+      return false if !offering.allow_to_review_mentee &&
+                      reviewer.person_id.present? &&
+                      mentors.any? { |mentor| mentor.person_id == reviewer.person_id }
+
+      assignment = reviewers.create(committee_member_id: reviewer.id, review_round: review_round)
+    else
+      return false
     end
-    self.save
+
+    save
+    assignment.persisted?
   end
   
   # Drops an ApplicationReviewer from this application. Parameter can be either an OfferingReviewer ID or a CommitteeMember object.
@@ -781,6 +791,21 @@ class ApplicationForOffering < ApplicationRecord
   # Return the final committee's decision in a printable format
   def final_committee_decision
     application_final_decision_type.title if application_final_decision_type
+  end
+
+  # Return which round of reviwers
+  def round_reviewers(round)
+    reviewers.in_round(round)
+  end
+
+  # Return which round of reviwers's decision
+  def round_decision(round)
+    review_round_decisions.find_by(review_round: round)
+  end
+
+  # Return which round of committee reviwers's decision
+  def committee_review_for_round(round)
+    round_reviewers(round).find_by(committee_score: true)
   end
   
   # Returns true if the interview_committee_decision was "Yes" or some other Yes Option (e.g., "Yes with Contingency")

@@ -717,5 +717,14 @@ class Offering < ApplicationRecord
       categories
     end
   end
+
+  def review_decision_types_for_round(round)
+    types = application_review_decision_types
+    if types.where.not(review_round: nil).exists?
+      types.where(review_round: round)
+    else
+      types
+    end
+  end
   
 end

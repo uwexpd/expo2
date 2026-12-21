@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_10_29_204244) do
+ActiveRecord::Schema.define(version: 2026_12_12_005845) do
 
   create_table "academic_departments", id: :integer, charset: "utf8mb3", collation: "utf8mb3_general_ci", force: :cascade do |t|
     t.string "name"
@@ -432,6 +432,20 @@ ActiveRecord::Schema.define(version: 2026_10_29_204244) do
     t.integer "updater_id"
     t.integer "deleter_id"
     t.integer "offering_id"
+    t.integer "review_round"
+    t.index ["offering_id", "review_round"], name: "idx_review_decision_types_offering_round"
+  end
+
+  create_table "application_review_round_decisions", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.integer "application_for_offering_id", null: false
+    t.integer "application_reviewer_id", null: false
+    t.integer "review_round", null: false
+    t.integer "application_review_decision_type_id", null: false
+    t.datetime "created_at", precision: 6, null: false
+    t.datetime "updated_at", precision: 6, null: false
+    t.index ["application_for_offering_id", "review_round"], name: "idx_review_round_decisions_app_round", unique: true
+    t.index ["application_review_decision_type_id"], name: "idx_review_round_decisions_type"
+    t.index ["application_reviewer_id"], name: "idx_review_round_decisions_reviewer", unique: true
   end
 
   create_table "application_reviewer_scores", id: :integer, charset: "utf8mb3", collation: "utf8mb3_general_ci", force: :cascade do |t|
@@ -458,6 +472,9 @@ ActiveRecord::Schema.define(version: 2026_10_29_204244) do
     t.boolean "finalized"
     t.boolean "committee_score"
     t.text "task_completion_status_cache"
+    t.integer "review_round", default: 1, null: false
+    t.index ["application_for_offering_id", "review_round", "committee_member_id"], name: "idx_app_reviewers_app_round_member", unique: true
+    t.index ["application_for_offering_id", "review_round", "offering_reviewer_id"], name: "idx_app_reviewers_app_round_offering_reviewer", unique: true
     t.index ["application_for_offering_id"], name: "index_reviewers_on_app_id"
     t.index ["committee_member_id"], name: "index_reviewers_on_committee_member_id"
     t.index ["offering_reviewer_id"], name: "index_reviewers_on_offering_reviewer_id"
@@ -2994,5 +3011,8 @@ ActiveRecord::Schema.define(version: 2026_10_29_204244) do
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "application_review_round_decisions", "application_for_offerings"
+  add_foreign_key "application_review_round_decisions", "application_review_decision_types"
+  add_foreign_key "application_review_round_decisions", "application_reviewers"
   add_foreign_key "scholarship_favorites", "users"
 end

@@ -1,88 +1,125 @@
 <% mark_as_confidential @offering.confidentiality_note %>
-<% @ready_for_finalization = false %>
-
-<% title "Application Review", @offering.name %>
+<% title 'Application Review', @offering.name %>
+<% rounds = @available_review_rounds.size > 1 ? @available_review_rounds : [@review_round] %>
+<% @ready_for_finalization = false
+   @do_not_finalize = false %>
 
 <div class="card content">
-<h5>Welcome, <%= @review_committee_member.person.firstname %>.</h5>
-<p>Here are the students for you to review. Please read and score each application, then click the "Submit my Reviews" button.</p>
+  <h5>Welcome, <%= @person.firstname %>.</h5>
+  <p>
+    Here are the students for you to review. Please read and score each application,
+    then click the "Submit my Reviews" button.
+  </p>
 
+  <div class="row">
+    <div class="col s12">
+      <% if rounds.size > 1 %>
+        <ul class="tabs">
+          <% rounds.each do |round| %>
+            <li class="tab col">
+              <a href="#review_round_<%= round %>" class="<%= 'active' if round == @review_round %>">
+                <i class="mi md-18">rate_review</i>
+                Review Round <%= round %>
+              </a>
+            </li>
+          <% end %>
+        </ul>
+      <% elsif @review_round > 1 %>
+        <h5>Review Round <%= @review_round %></h5>
+      <% end %>
 
-<table class='reviewer'>
-	<tr class='small'>
-		<th width=30%>Student/Project <%= link_to "<i class='mi'>toggle_on</i> Toggle Decision".html_safe, "javascript:;", data: {link_toggle: '.showable'}, class: "small" %></th>
-		<% for review_criterion in @offering.review_criterions.sort %>
-			<th width=60 class="center"><%= review_criterion.title %></th>
-		<% end -%>
-		<th width=60 class="center">Total</th>
-		<th class='showable' style='display: none'>Decision</th>
-		<th style="width: 10rem">&nbsp;</th>
-	</tr>
-	
-	<% for app in @apps %>
-	<% application_reviewer = @review_committee_member.application_reviewers.find_by_application_for_offering_id(app) %>
-	<tr <%= "class=finalized" if application_reviewer.finalized? %>>
-		<td class='student'><b><%= link_to app.fullname, action: 'show', id: app %></b>
-			<br><font class="light"><%= app.project_title.try(:html_safe) rescue 'Unknown' %></font></td>
-			
-		<% if application_reviewer.started_scoring? %>
+      <% rounds.each do |round| %>
+        <% round_reviews = (@round_reviewers || {})[round] || @application_reviewers %>
+        <% round_reviews = round_reviews.sort_by { |review| review.application_for_offering.fullname } %>
+        <% ready_for_finalization = false %>
+        <% do_not_finalize = false %>
 
-			<% for review_criterion in @offering.review_criterions.sort %>
-				<td class="center">
-					<%= application_reviewer.get_score(review_criterion) %>
-				</td>
-			<% end -%>
-			<td class="center"><%= application_reviewer.total_score %></td>
-			<td align=left class='showable' style='display: none'>
-				<%= app.application_review_decision_type.title rescue "No decision yet" %>
-			</td>
-			<td align=right>
-				<% link_title = raw(application_reviewer.finalized? ? "See my Review &#x2192;" : "Change my Review &#x2192;") %>
-				<%= link_to link_title, :action => 'show', :id => app %>
-				</td>
-		
-				<% @ready_for_finalization = true unless application_reviewer.finalized? %>
+        <div id="review_round_<%= round %>" class="<%= 'col s12' if rounds.size > 1 %>">
+          <table class="reviewer">
+            <tr class="small">
+              <th width="30%">Student/Project</th>
+              <% @offering.review_criterions.sort.each do |criterion| %>
+                <th width="60" class="center"><%= criterion.title %></th>
+              <% end %>
+              <th width="60" class="center">Total</th>
+              <th>Decision</th>
+              <th style="width: 10rem">&nbsp;</th>
+            </tr>
 
-		<% else %>
-		
-			<td colspan=<%= @offering.review_criterions.size + 1 %> class="empty" style="padding: 15px">Not yet reviewed.</td>
-			<td align=right valign=middle><%= link_to "Review Now &#x2192;".html_safe, :action => 'show', :id => app %></td>
-			
-			<% @do_not_finalize = true %>
-			
-		<% end -%>
-		
-	</tr>
-	<% end -%>	
+            <% round_reviews.each do |application_reviewer| %>
+              <% app = application_reviewer.application_for_offering %>
+              <% decision = app.round_decision(round)&.application_review_decision_type %>
+              <% if round == 1 && decision.nil? && !app.reviewers.where('review_round > 1').exists? %>
+                <% decision = app.application_review_decision_type %>
+              <% end %>
+              <tr <%= 'class=finalized' if application_reviewer.finalized? %>>
+                <td class="student">
+                  <b><%= link_to app.fullname, action: 'show', id: app.id, review_round: round %></b>
+                  <br>
+                  <font class="light"><%= app.project_title.try(:html_safe) rescue 'Unknown' %></font>
+                </td>
 
-	<tr class="rowset-header">
-		<td colspan=<%= @offering.review_criterions.size + 4 %>></td>
-	</tr>
-	
-	<tr class="highlightless">
-		<td><b>Average Scores</b></td>
+                <% if application_reviewer.started_scoring? %>
+                  <% @offering.review_criterions.sort.each do |criterion| %>
+                    <td class="center"><%= application_reviewer.get_score(criterion) %></td>
+                  <% end %>
+                  <td class="center"><%= application_reviewer.total_score %></td>
+                  <td><%= decision&.title || 'No decision yet' %></td>
+                  <td align="right">
+                    <% link_title = raw(application_reviewer.finalized? ? 'See my Review &#x2192;' : 'Change my Review &#x2192;') %>
+                    <%= link_to link_title, action: 'show', id: app.id, review_round: round %>
+                  </td>
+                  <% ready_for_finalization = true unless application_reviewer.finalized? %>
+                <% else %>
+                  <td colspan="<%= @offering.review_criterions.size + 1 %>" class="empty" style="padding: 15px">
+                    Not yet reviewed.
+                  </td>
+                  <td><%= decision&.title || 'No decision yet' %></td>
+                  <td align="right" valign="middle">
+                    <%= link_to 'Review Now &#x2192;'.html_safe, action: 'show', id: app.id, review_round: round %>
+                  </td>
+                  <% do_not_finalize = true %>
+                <% end %>
+              </tr>
+            <% end %>
 
-		<% for review_criterion in @offering.review_criterions.sort %>
-			<td class="center">
-				<%= '%.1f' % @review_committee_member.average_score(@offering, review_criterion) %>
-			</td>
-		<% end -%>
-		<td class="center"><%= '%.1f' % @review_committee_member.average_score(@offering) %></td>
-		<td></td>
-	</tr>
-	
-</table>
+            <tr class="rowset-header">
+              <td colspan="<%= @offering.review_criterions.size + 4 %>"></td>
+            </tr>
+            <tr class="highlightless">
+              <td><b>Average Scores</b></td>
+              <% @offering.review_criterions.sort.each do |criterion| %>
+                <% values = round_reviews.map { |review| review.get_score(criterion) }.compact.reject(&:zero?) %>
+                <td class="center"><%= '%.1f' % values.average if values.any? %></td>
+              <% end %>
+              <% totals = round_reviews.map(&:total_score).reject(&:zero?) %>
+              <td class="center"><%= '%.1f' % totals.average if totals.any? %></td>
+              <td></td>
+              <td></td>
+            </tr>
+          </table>
 
-<% if @ready_for_finalization && !@do_not_finalize %>
-	<div class="highlight_box">
-		<h5>Are you ready to submit your scores?</h5>
-		<blockquote>If you are satisfied with your scores, press the button below to submit your scores as final. Once you click this button, you will not be able to change your scores or comments.</blockquote>		
-		<%= button_to "Submit My Scores", { action: "finalize", commit: true }, class: 'btn' %>
-	</div>
-<% end %>
+          <% if ready_for_finalization && !do_not_finalize %>
+            <div class="highlight_box">
+              <h5>Are you ready to submit your <%= "round #{round} " if round > 1 || rounds.size > 1 %>scores?</h5>
+              <blockquote>
+                If you are satisfied with your scores, press the button below to submit your scores as final.
+                Once you click this button, you will not be able to change your scores or comments.
+              </blockquote>
+              <%= button_to 'Submit My Scores', { action: 'finalize', review_round: round, commit: true }, class: 'btn' %>
+            </div>
+          <% end %>
+        </div>
 
+        <% if round == @review_round %>
+          <% @ready_for_finalization = ready_for_finalization %>
+          <% @do_not_finalize = do_not_finalize %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
 </div>
 
 <% sidebar :help if @offering.reviewer_help_text %>
-<% sidebar :multi_composite_report, :class => 'download' if !@offering.virtual_proceeding && (@ready_for_finalization || @do_not_finalize) %>
+<% sidebar :multi_composite_report, class: 'download' if !@offering.virtual_proceeding && (@ready_for_finalization || @do_not_finalize) %>
 <% sidebar :input_committee_score if @offering.review_committee_submits_committee_score? %>

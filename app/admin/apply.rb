@@ -23,8 +23,8 @@
   controller do
   	before_action :fetch_offering, except: [:dean_approve, :finaid_approve, :disberse]
   	before_action :fetch_apps, only: [:list, :awardees, :mentors]
-    before_action :fatch_phase, only: [:task, :mass_update, :edit_interview, :update_interview]
-    before_action :fatch_task, only: [:task, :edit_interview, :update_interview]
+    before_action :fatch_phase, only: [:task, :mass_update, :edit_interview, :update_interview, :mass_assign_reviewers]
+    before_action :fatch_task, only: [:task, :edit_interview, :update_interview, :mass_assign_reviewers]
     before_action :fetch_confirmers, :only => [:invited_guests, :nominated_mentors, :theme_responses, :proceedings_requests]
 
   	def manage
@@ -122,21 +122,36 @@
       session[:return_to_after_email_queue] = request.referer
       session[:flash_message_assign_reviewer] = ""
 
+      review_round = @task.display_as == 'assign_reviewers_round_two' ? 2 : 1
+      if review_round == 2
+        status = @task.new_application_status_types.first
+        unless @task.new_application_status_types.size == 1 && status
+          return redirect_to(admin_apply_phase_task_path(@offering, @phase, @task),
+                             alert: 'Configure exactly one New Status for round 2.')
+        end
+        params[:new_status] = status.name
+      end
+
       if params[:new_status] && params[:select] && params[:reviewer]
         params[:select].each do |klass, select_hash|
           select_hash.each do |app_id,v|
+            app = ApplicationForOffering.find(app_id)
             params[:reviewer].each do |reviewer_id,v|
-              app = ApplicationForOffering.find(app_id)
               if @offering.review_committee.nil?
-                app.add_reviewer(reviewer_id) # add an offering_reviewer
+                app.add_reviewer(reviewer_id, review_round) # add an offering_reviewer
               else
                 # add a review committee member
                 committee_member = CommitteeMember.find(reviewer_id)
-                unless app.add_reviewer(committee_member)                 
+                unless app.add_reviewer(committee_member, review_round)
                   session[:flash_message_assign_reviewer] << "[ALERT] #{committee_member.fullname rescue reviewer_id} is also the app mentor. Could NOT assign them to the application. "
                 end
               end             
-            end            
+            end
+
+            if review_round == 2 && @offering.review_committee.present? &&
+               app.reviewers.in_round(2).without_committee_scores.exists?
+               app.reviewers.where(review_round: 2, committee_score: true).first_or_create!
+            end
           end
         end
       end

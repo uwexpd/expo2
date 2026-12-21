@@ -1180,3 +1180,12 @@ tr.total td {
 .score {
   -moz-appearance: textfield;
 }
+
+.welcome tr.rowset-header td {
+  background-color: #e6def0 !important;
+  color: #32006e;
+  font-weight: 700;
+  padding: 9px 12px;
+  border-left: 4px solid #4b2e83;
+  border-bottom: 1px solid #c5b4e3;
+}

@@ -33,6 +33,9 @@ Rails.application.routes.draw do
     get 'admin/apply/:offering/phases/:phase/tasks/:id', to: 'admin/apply#task', as: :admin_apply_phase_task
     match 'admin/apply/:offering/phases/:phase/tasks/mass_update', to: 'admin/apply#mass_update', as: :admin_apply_phase_task_mass_update, via: [:get, :post]
     post 'admin/apply/:offering/phases/:phase/tasks/:id/assign_reviewer', to: 'admin/apply#mass_assign_reviewers', as: :admin_apply_assign_reviewer
+    post 'admin/apply/:offering/phases/:phase/tasks/:id/assign_reviewers_round_two',
+     to: 'admin/apply#mass_assign_reviewers_round_two',
+     as: :admin_apply_assign_reviewers_round_two
     post 'admin/apply/:offering/phases/:phase/tasks/:id/change_status', to: 'admin/apply#mass_status_change', as: :admin_apply_change_status
 
     delete 'admin/apply/:offering/phases/:phase/tasks/:id/app/:application_id/remove_reviewer/:reviewer_id', to: 'admin/apply#remove_reviewer', as: :admin_apply_remove_reviewer
@@ -224,7 +227,7 @@ Rails.application.routes.draw do
     get 'interviewer/:offering/ferpa_statement', to: 'interviewer#ferpa_statement', as: :interviewer_ferpa_statement
     get 'interviewer/:offering/show/:id', to: 'interviewer#show'
     post 'interviewer/:offering/show/:id/composite_report', to: 'interviewer#composite_report', as: :interviewer_composite_report
-    get 'interviewer/:offering/view/:id', to: 'interviewer#view'
+    get 'interviewer/:offering/view/:id', to: 'interviewer#view', as: :interviewer_view_file
     get 'interviewer/:offering/transcript/:id', to: 'interviewer#transcript'
     post 'interviewer/:offering/finalize', to: 'interviewer#finalize'
     post 'interviewer/:offering/multi_composite_report', to: 'interviewer#multi_composite_report'

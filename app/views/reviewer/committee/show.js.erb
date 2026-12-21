@@ -1,8 +1,11 @@
-$('#app_fullname').text("<%= @app.fullname %>");
-$('#app_fullname').css({
-	'border-bottom': '1px solid rgba(0, 0, 0, 0.12)'
-});
+$('#app_fullname').text(<%= raw @app.fullname.to_json %>);
+<% if @offering.tasks.where(display_as: 'assign_reviewers_round_two').exists? %>
+  $('#app_fullname').append(' ', $('<span>', {
+    class: 'status_tag info',
+    text: <%= raw "Round #{@review_round}".to_json %>
+  }));
+<% end %>
+$('#app_fullname').css('border-bottom', '1px solid rgba(0, 0, 0, 0.12)');
 $('#scoring_pane').html("<%= j render partial: 'reviewer/sidebar/scoring' %>");
-
 $('tr.row_active').removeClass('row_active');
-$('#app_<%= @app.id%>').addClass('row_active');
+$('#app_<%= @review_round %>_<%= @app.id %>').addClass('row_active');

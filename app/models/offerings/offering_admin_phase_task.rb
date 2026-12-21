@@ -38,6 +38,7 @@ class OfferingAdminPhaseTask < ApplicationRecord
     :identify_interviewers => %w[],
     :interview_times => %w[],
     :mass_input_review_decisions => %w[],
+    :assign_reviewers_round_two => %w[application_status_types applicant_list_criteria new_application_status_type],
     "" => %w[]
   }
   

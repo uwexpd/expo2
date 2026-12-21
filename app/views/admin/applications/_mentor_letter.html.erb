@@ -1,8 +1,10 @@
 <% admin_view ||= false %>
+<% audience ||= :admin %>
+
 <hr class='header'><div class='content-block'>
 <table class="mentor_letter">
 
-	<%= render :partial => "admin/applications/mentor", :collection => @app.mentors, :locals => { :admin_view => admin_view } %>
+	<%= render :partial => "admin/applications/mentor", :collection => @app.mentors, :locals => { admin_view: admin_view, audience: audience } %>
 	
 	<% if @app.mentors.empty? %>
 		<tr class="empty">

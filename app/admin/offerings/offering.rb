@@ -363,6 +363,16 @@ ActiveAdmin.register Offering do
   filter :name, as: :string
   filter :open_date, as: :date_range
   filter :deadline, as: :date_range
+  quarters = Offering.all
+                   .map(&:quarter_offered)
+                   .compact
+                   .uniq
+                   .sort_by { |quarter| [-quarter.year, quarter.first_day] }
+
+  filter :quarter_offered,
+         as: :select,
+         collection: quarters,
+         input_html: { class: 'select2', multiple: 'multiple' }
   filter :unit_id, as: :select, collection: Unit.all.pluck(:name, :id), if: proc {@current_user.has_role?("user_manager")}, input_html: { class: 'select2', multiple: 'multiple'}
 
 end

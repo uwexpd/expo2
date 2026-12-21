@@ -1,12 +1,11 @@
 development:  
-    host: ws.api.uw.edu
+    host: ws.api.uw.edu #eval-ws.api.uw.edu
     cert: expo.uaa.washington.edu.uwca.crt
     key: expo.uaa.washington.edu.key
-    ca_file: /etc/ssl/cert.pem
+    ca_file: <%= File.readable?("/etc/ssl/certs/ca-certificates.crt") ? "/etc/ssl/certs/ca-certificates.crt" : "ca-certificates.crt" %>
 
 production:
     host: ws.api.uw.edu
     cert: expo.uaa.washington.edu.uwca.crt
     key: expo.uaa.washington.edu.key    
-    ca_file: <%= File.readable?("/etc/ssl/certs/ca-certificates.crt") ? "/etc/ssl/certs/ca-certificates.crt" : (File.readable?("/etc/ssl/cert.pem") ? "/etc/ssl/cert.pem" : "uwca.pem") %>
-
+    ca_file: <%= File.readable?("/etc/ssl/certs/ca-certificates.crt") ? "/etc/ssl/certs/ca-certificates.crt" : "ca-certificates.crt" %>

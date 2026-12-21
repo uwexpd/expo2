@@ -3,10 +3,13 @@
 <h1>Scoring Sheet</h1>
 
 <% 
-app ||= @app
-offering_interview_interviewer ||= @offering_interview_interviewer
-application_reviewer = offering_interview_interviewer || application_reviewer || @application_reviewer
-review_committee_reviewer = @app.reviewers.where(committee_score: true).first
+  app ||= @app
+  offering_interview_interviewer ||= @offering_interview_interviewer
+  application_reviewer = offering_interview_interviewer || application_reviewer || @application_reviewer
+  # review_committee_reviewer = @app.reviewers.where(committee_score: true).first
+  review_committee_reviewer = app.reviewers
+     .in_round(application_reviewer&.review_round || 1)
+     .find_by(committee_score: true)
 %>
 
 <table border=1 width=100% cellpadding=10 cellspacing=0>

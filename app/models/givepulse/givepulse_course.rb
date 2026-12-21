@@ -11,9 +11,9 @@ class GivepulseCourse < GivepulseBase
   CAMPUS_IDS_BY_ENV = {
     # Seattle Sync groups: Seattle CEC, E Designated Courses
     # Bothell Sync groups: Bothell CEC, School of Nursing & Health Studies, School of Educational Studies - Bothell, School of Interdisciplinary Arts & Sciences - Bothell, School of Science, Technology, Engineering & Mathematics - Bothell
-    # Tacoma  Sync gorups: Tacoma CEC, School of Education
-    production: { 1479590 => 0, 2173735 => 0, 1479577 => 1, 1479583 => 1, 2172600 => 1, 2073396 => 1, 2119658 => 1, 1480803 => 2, 1968908 => 2 },
-    sandbox:      { 792610 => 0, 948128 => 0, 792620  => 1, 788280 => 1, 945067 => 1, 811201 => 2,  921544 => 2}
+    # Tacoma  Sync gorups: Tacoma CEC, School of Education, E Designated Courses - Tacoma, School of Engineering and Technology - Tacoma
+    production: { 1479590 => 0, 1479587 => 0, 2173735 => 0, 1479577 => 1, 1479583 => 1, 2172600 => 1, 2073396 => 1, 2119658 => 1, 1480803 => 2, 1968908 => 2, 2185382 => 2, 2075314 => 2 },
+    sandbox: { 792610 => 0, 948128 => 0, 792620  => 1, 788280 => 1, 945067 => 1, 811201 => 2,  921544 => 2 }
   }.freeze
 
   # Example Use: GivepulseCourse.where(term: 'Autumn 2025' , crn: 'T BIOL 362 A')
@@ -414,21 +414,40 @@ class GivepulseCourse < GivepulseBase
     (crn + " " + term) rescue nil
   end
 
-  # We can run this in console or setup a rails task to add quarter's E coruses (take away cross-listed course for now to simplyize)
-  # e.g. to add Bothell campus E courses for AUT 2026: b_courses = Quarter.find(414).service_courses.select{|sc|sc.course_branch==1 && sc.joint_listed_with.blank? }
+  # Add quarter-specific, E-designated courses to GivePulse from SDB Course records.
+  # This can be done manually in the Rails console or automated with a Rails task.
+  # For now, exclude cross-listed courses; handle them separately.
   #
-  # Add course to GivePulse by SDB course object
-  # b_courses.each{|c| GivepulseCourse.add_course(c) }
+  # Find a course by its short title and quarter, then add it to GivePulse:
+  #   course = Course.find_by_short_title('ESRM 490 E', Quarter.current_quarter.next)
+  #   GivepulseCourse.add_course(course, 2173735)
+  # The second argument is the GivePulse parent group ID; omit it when the default
+  # parent group for the course's campus/branch should be used.
   #
-  ### E.g. This is the list from Seattle campus, created manually ###
-  # seattle_e_designated_courses = [
-  #   "D HYG 595 A", "ENGL 471 A", "ENGL 491 B", "FISH 498 A",
-  #   "GEN ST 170 A", "GEOG 331 A", "L ARCH 404 A", "L ARCH 499 A",
-  #   "NCLIN 418 A", "NCLIN 418 AD", "NCLIN 418 AE", "NCLIN 418 AF",
-  #   "NCLIN 418 AG", "NCLIN 418 AH", "NCLIN 418 AI", "NCLIN 418 AJ",
-  #   "TRAIN 202 E" ]
-  # ce_courses = Quarter.find(414).service_courses.select { |sc| sc.course_branch == 0 && seattle_e_designated_courses.include?(sc.short_title)}
-  # ce_courses.each{|c| GivepulseCourse.add_course(c, 2173735) }
+  # Example: select non-cross-listed E courses for Bothell (course_branch 1)
+  # in AUT 2026, then add them using the default parent group:
+  #   bothell_courses = Quarter.find(414).service_courses.select do |course|
+  #     course.course_branch == 1 && course.joint_listed_with.blank?
+  #   end
+  #   bothell_courses.each { |course| GivepulseCourse.add_course(course) }
+  #
+  # Example: add a manually verified list of Seattle (course_branch 0) E courses.
+  # The short-title list limits the selection to the designated sections below.
+  #
+  #   seattle_e_designated_courses = [
+  #     'D HYG 595 A', 'ENGL 471 A', 'ENGL 491 B', 'FISH 498 A',
+  #     'GEN ST 170 A', 'GEOG 331 A', 'L ARCH 404 A', 'L ARCH 499 A',
+  #     'NCLIN 418 A', 'NCLIN 418 AD', 'NCLIN 418 AE', 'NCLIN 418 AF',
+  #     'NCLIN 418 AG', 'NCLIN 418 AH', 'NCLIN 418 AI', 'NCLIN 418 AJ',
+  #     'TRAIN 202 E'
+  #   ]
+  #
+  #   seattle_courses = Quarter.find(415).service_courses.select do |course|
+  #     course.course_branch == 0 &&
+  #       course.joint_listed_with.blank? &&
+  #       seattle_e_designated_courses.include?(course.short_title)
+  #   end
+  #   seattle_courses.each { |course| GivepulseCourse.add_course(course, 2173735) }
 
   def self.add_course(course, parent_givepulse_id = nil)
 
@@ -440,7 +459,7 @@ class GivepulseCourse < GivepulseBase
       crse_title: [course.short_title, course.course_title_long, course.quarter.title].join(" "),
       crse_num: course.course_no,
       subj_code: course.dept_abbrev.strip,
-      crse_desc: course.course_description,
+      crse_desc: course.course_description.presence || "N/A",
       parent_givepulse_id: parent_givepulse_id,
       section: course.section_id.strip,
       crse_dept_desc: course.department.name,
@@ -451,10 +470,12 @@ class GivepulseCourse < GivepulseBase
 
     begin
       response = GivepulseCourse.request_api('/course', post_params, method: :post)
+      # if response.is_a?(Hash)
+      #   Rails.logger.error("GivePulse rejected #{course.short_title}: #{response.inspect}; payload: #{post_params.inspect}")
+      #   return false
+      # end
       body = response.body.to_s
-      response_body = JSON.parse(body) rescue {}
-
-      # Rails.logger.debug("GivePulse response class=#{response.class} code=#{response.code} body=#{body}")
+      response_body = JSON.parse(body) rescue {}      
 
       if response.code.to_i == 200 || response_body['total'].to_i > 0
         group_id = response_body.dig('results', 'group_id') || response_body['group_id']

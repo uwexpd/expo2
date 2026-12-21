@@ -3,13 +3,33 @@ class ApplicationReviewer < ApplicationRecord
   stampable
   belongs_to :application_for_offering
   belongs_to :offering_reviewer
-  belongs_to :committee_member
+  belongs_to :committee_member, optional: true
 
   has_many :scores, :class_name => "ApplicationReviewerScore"
 
+  scope :in_round, ->(round) { where(review_round: round) }
+
+  has_one :round_decision,
+        class_name: 'ApplicationReviewRoundDecision',
+        foreign_key: :application_reviewer_id,
+        inverse_of: :committee_review,
+        dependent: :restrict_with_error
+
+  validates :review_round, numericality: { only_integer: true, greater_than: 0 }
+  validates :review_round,
+          uniqueness: { scope: :application_for_offering_id,
+                        conditions: -> { where(committee_score: true) } },
+          if: :committee_score?
+  # committee-member validation allows the same member to review an application in different rounds, but only once within each round.
+  validates :committee_member_id,
+            uniqueness: { scope: [:application_for_offering_id, :review_round] },
+            if: -> { committee_member_id.present? }   
+  validate :linked_decision_still_matches, if: -> { persisted? && round_decision.present? }
+
+
 #  validates_uniqueness_of :offering_reviewer_id, :scope => :application_for_offering_id
   validates_presence_of :application_for_offering_id
-  validates_uniqueness_of :committee_member_id, :scope => :application_for_offering_id
+# validates_uniqueness_of :committee_member_id, :scope => :application_for_offering_id
   validates_associated :scores
   
   delegate :offering_id, :offering, :to => :application_for_offering
@@ -159,5 +179,14 @@ class ApplicationReviewer < ApplicationRecord
     tcs
   end
 
-  
+  private
+
+  def linked_decision_still_matches
+    return if committee_score? &&
+              round_decision.application_for_offering_id == application_for_offering_id &&
+              round_decision.review_round == review_round
+
+    errors.add(:base, 'cannot change the application, round, or committee-score flag after a round decision exists')
+  end  
+
 end

@@ -82,28 +82,28 @@
 		</div>
 		<div id="application_review" class="col s12">
 			<h5>Application Details</h5>
-			<%= render "reviewer/application_review", { pages: @app.visible_pages.reject{|p|p.hide_in_reviewer_view?} } %>
+			<%= render "reviewer/application_review", pages: @app.visible_pages.reject{|p|p.hide_in_reviewer_view?} %>
 	 	</div>
 	    <% unless @app.files.empty? %>
 		  <div id="essay" class="col s12">
 				<h5>Essay & File</h5>
-				<%= render "admin/applications/essay" %>
+				<%= render "admin/applications/essay", audience: :interviewer %>
 			</div>
 		<% end %>
 		<% if @offering.uses_mentors? %>
 			<div id="mentor_letter" class="col s12">
 				<h5>Mentors</h5>
-				<%= render "admin/applications/mentor_letter" %>
+				<%= render "admin/applications/mentor_letter", audience: :interviewer %>
 			</div>
 		<% end %>
 		<% if @offering.reviewer_past_application_access=="1" %>
 			<div id="transcript" class="col s12">
 				<h5>Transcript</h5>
-				<%= render "admin/applications/transcript", {audience: :reviewer} %>
+				<%= render "admin/applications/transcript", audience: :reviewer %>
 			</div>
 			<div id="past_applications" class="col s12">
 				<h5>Past Applications</h5>
-				<%= render "admin/applications/past_applications", {application: @app} %>
+				<%= render "admin/applications/past_applications", application: @app %>
 			</div>
 		<% end %>
 

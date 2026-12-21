@@ -11,16 +11,22 @@ $(document).ready(function(){
 
 });
 
+$(document).on('turbolinks:before-cache', function () {
+  $('.modal').each(function () {
+    var modal = M.Modal.getInstance(this);
+    if (modal) modal.destroy();
+  });
+});
 // Turbolinks fix:
 // Refer to: https://stackoverflow.com/questions/18770517/rails-4-how-to-use-document-ready-with-turbo-links
-$(document).on('turbolinks:load', function() {
-  bindToggleLinks();
+$(document).on('turbolinks:load', function() {  
   // Materializecss javascript components initialization
   $('.tabs').tabs();
   $('.modal').modal();
   $('.datepicker').datepicker();
   $('.timepicker').timepicker();
-  
+  bindToggleLinks();
+
   // $('.collapsible').collapsible();
   // Collapsible with icon toggle (expand_more / expand_less)
   document.querySelectorAll('.collapsible').forEach(function(el) {
